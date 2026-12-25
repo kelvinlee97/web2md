@@ -34,3 +34,11 @@ Pipeline: `background.js` (service worker) → injects `content.js` (isolated wo
 ### Integrity check invariant
 
 The report's "pre" stats (collected during serialization) and "post" stats (re-parsed from the emitted Markdown) are computed through the same predicates and the same `stripInline()` text normalization, from two different files (`serialize.js` and `integrity.js`). When extending Markdown output (new construct, new escaping rule), both sides must stay in sync — `integrity.js` only recognizes constructs `serialize.js` actually emits — or the self-check will produce false failures/passes.
+
+## Principles
+
+Read the matching file before changing that area, and update it in the same PR when a principle changes. Items under "To confirm" are not settled: ask.
+
+- `docs/PRODUCT.md`: features, report wording, claims.
+- `docs/DESIGN.md`: the result page.
+- `docs/SECURITY.md`: permissions, page content in the preview, storage, network.
