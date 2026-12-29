@@ -28,11 +28,11 @@ function parseMarkdown(md) {
       const line = lines[i];
       if (!line.trim()) { i++; continue; }
 
-      const fm = line.match(/^```(\S*)\s*$/);
+      const fm = line.match(/^(`{3,})[^\s`]*\s*$/);
       if (fm) {
         const buf = [];
         i++;
-        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        while (i < lines.length && !(/^`{3,}\s*$/.test(lines[i]) && lines[i].trim().length >= fm[1].length)) { buf.push(lines[i]); i++; }
         i++;
         post.codeBlocks.push(buf.join('\n'));
         addText(buf.join(' '));
@@ -108,7 +108,7 @@ function parseMarkdown(md) {
       // A paragraph: consecutive non-special lines (including GFM hard breaks).
       const buf = [];
       while (i < lines.length && lines[i].trim() &&
-             !/^```\S*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
+             !/^`{3,}[^\s`]*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
              !/^(#{1,6})\s/.test(lines[i]) && !/^---+\s*$/.test(lines[i]) &&
              !/^\s*([-*+]|\d+\.)\s/.test(lines[i]) &&
              !(/^\*(.+)\*$/.test(lines[i]) && i > 0 && /^!\[/.test(lines[i - 1]))) {

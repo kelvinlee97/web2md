@@ -10,6 +10,10 @@ function escAlt(s) { return s.replace(/\]/g, '\\]'); }
 // parser doesn't mistake it for a list/heading/quote/table.
 const LEAD_ESCAPE = /^(\s*)([-*+>#|]|\d+\.)\s/;
 const escapeLead = (s) => s.replace(LEAD_ESCAPE, '$1\\$2');
+const escapeFence = (s) => s.replace(/^([^\S\n]*)(`{3,}[^`\n]*)$/gm, '$1\\$2');
+const escapeFenceInLink = (s) => escapeFence('[' + s).slice(1);
+const altOf = (img) => (img.alt || '').replace(/[\r\n]/g, ' ');
+const longestBacktickRun = (s) => (s.match(/`+/g) || []).reduce((longest, run) => Math.max(longest, run.length), 0);
 
 function domToMarkdown(root, mode) {
   const pre = {
@@ -45,7 +49,7 @@ function domToMarkdown(root, mode) {
   function inlineEl(node) {
     const tag = node.tagName;
     if (tag === 'A') {
-      const text = inline(node);
+      const text = escapeFenceInLink(inline(node));
       const href = node.href || '';
       const plain = normalizeText(stripInline(text));
       if (plain && href && !/^javascript:/i.test(href)) {
@@ -57,7 +61,7 @@ function domToMarkdown(root, mode) {
     if (tag === 'IMG') {
       const src = node.currentSrc || node.src;
       if (src) {
-        const alt = node.alt || '';
+        const alt = altOf(node);
         pre.images.push({ alt: normAlt(alt), src });
         return '![' + escAlt(alt) + '](' + escUrl(src) + ')';
       }
@@ -67,9 +71,11 @@ function domToMarkdown(root, mode) {
     if (tag === 'EM' || tag === 'I') return '*' + inline(node) + '*';
     if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE') return '~~' + inline(node) + '~~';
     if (tag === 'CODE') {
-      const code = node.textContent;
-      const run = (code.match(/`+/g) || ['']).reduce((m, s) => Math.max(m, s.length), 0);
-      return '`'.repeat(run + 1) + code + '`'.repeat(run + 1);
+      const run = longestBacktickRun(node.textContent);
+      const code = run > 1 ? node.textContent.replace(/\n/g, ' ') : node.textContent;
+      const pad = /^`|`$/.test(code) ? ' ' : '';
+      const delimiter = '`'.repeat(run + 1);
+      return delimiter + pad + code + pad + delimiter;
     }
     if (tag === 'BR') return '  \n';
     return inline(node);
@@ -92,7 +98,7 @@ function domToMarkdown(root, mode) {
         prevWasEl = true;
       }
     }
-    return out.trim();
+    return escapeFence(out.trim());
   }
 
   function listToMd(list) {
@@ -154,7 +160,7 @@ function domToMarkdown(root, mode) {
       if (node.nodeType === Node.TEXT_NODE) {
         const t = node.data.replace(/\s+/g, ' ').trim();
         if (t) {
-          const md = escapeLead(t);
+          const md = escapeFence(escapeLead(t));
           pre.paragraphs.push(normalizeText(stripInline(md)));
           addText(normalizeText(stripInline(md)));
           blocks.push(md);
@@ -173,7 +179,7 @@ function domToMarkdown(root, mode) {
       switch (e.tagName) {
         case 'H1': case 'H2': case 'H3': case 'H4': case 'H5': case 'H6': {
           const lvl = +e.tagName[1];
-          const md = inline(e).trim();
+          const md = escapeFence(inline(e).trim());
           const text = normalizeText(stripInline(md));
           if (text) {
             pre.headings.push({ lvl, text });
@@ -183,7 +189,7 @@ function domToMarkdown(root, mode) {
           break;
         }
         case 'P': {
-          const md = inline(e).trim();
+          const md = escapeFence(inline(e).trim());
           if (!md) break;
           const text = normalizeText(stripInline(md));
           if (text) { pre.paragraphs.push(text); addText(text); }
@@ -206,7 +212,8 @@ function domToMarkdown(root, mode) {
           const lang = (String(cls).match(/language-([\w-]+)/) || [])[1] || '';
           pre.codeBlocks.push(code);
           addText(code);
-          blocks.push('```' + lang + '\n' + code + '\n```');
+          const fence = '`'.repeat(Math.max(3, longestBacktickRun(code) + 1));
+          blocks.push(fence + lang + '\n' + code + '\n' + fence);
           break;
         }
         case 'TABLE': {
@@ -222,7 +229,7 @@ function domToMarkdown(root, mode) {
             if (c.tagName === 'IMG') {
               const src = c.currentSrc || c.src;
               if (src) {
-                const alt = c.alt || '';
+                const alt = altOf(c);
                 pre.images.push({ alt: normAlt(alt), src });
                 inner.push('![' + escAlt(alt) + '](' + escUrl(src) + ')');
               }
@@ -244,7 +251,7 @@ function domToMarkdown(root, mode) {
         case 'A': {
           // Block-level links (e.g. nav/CTA): counted and kept with their href just like
           // inline A, instead of degrading into a plain-text paragraph.
-          const text = inline(e).trim();
+          const text = escapeFenceInLink(inline(e).trim());
           const href = e.href || '';
           const plain = normalizeText(stripInline(text));
           if (plain && href && !/^javascript:/i.test(href)) {
@@ -261,7 +268,7 @@ function domToMarkdown(root, mode) {
         case 'IMG': {
           const src = e.currentSrc || e.src;
           if (src) {
-            const alt = e.alt || '';
+            const alt = altOf(e);
             pre.images.push({ alt: normAlt(alt), src });
             blocks.push('![' + escAlt(alt) + '](' + escUrl(src) + ')');
           }
