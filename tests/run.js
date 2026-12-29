@@ -77,6 +77,27 @@ assert('metadata item has a space', meta === 'Category Claude Code Agents');
 // 13. Visible aria-hidden text kept (letter-by-letter animated titles must not be dropped)
 assert('visible aria-hidden text kept', article.md.includes('Aria-hidden but visible paragraph'));
 
+const previewOf = (html) => {
+  const source = document.createElement('div');
+  source.innerHTML = html;
+  const parsed = new DOMParser().parseFromString(mdToHtml(domToMarkdown(source, 'article').md), 'text/html');
+  return parsed.body;
+};
+const attributeNames = (el) => el.getAttributeNames().sort().join(' ');
+
+const svgBlock = previewOf('<pre><code class="language-svg">&lt;form action="https://example.com"&gt;&lt;a href="https://example.com"&gt;x&lt;/a&gt;&lt;/form&gt;</code></pre>');
+assert('svg code block previewed as text', svgBlock.querySelectorAll('form, a').length === 0 && svgBlock.querySelector('pre code').textContent.startsWith('<form action='));
+
+const altLink = previewOf('<p><img src="https://example.com/a.png" alt="[x](https://example.com style=position:fixed )"></p>');
+assert('link syntax in image alt adds no attributes', attributeNames(altLink.querySelector('img')) === 'alt src' && !altLink.querySelector('a'));
+
+const srcLink = previewOf('<p>![a](https://example.com/[x](https://example.com style=position:fixed ))</p>');
+assert('link syntax in image URL adds no attributes', attributeNames(srcLink.querySelector('img')) === 'alt src' && !srcLink.querySelector('a'));
+
+const linkedImage = previewOf('<p><a href="https://example.com/p"><img src="https://example.com/a.png" alt="Alt"> caption</a> and <a href="https://example.com/*a*">text</a></p>');
+assert('linked image still previewed', linkedImage.querySelector('a > img')?.getAttribute('alt') === 'Alt');
+assert('link URL kept intact', linkedImage.querySelectorAll('a')[1].getAttribute('href') === 'https://example.com/*a*');
+
 const list = document.getElementById('results');
 for (const [name, ok] of results) {
   const li = document.createElement('li');

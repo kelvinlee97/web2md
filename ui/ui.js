@@ -136,7 +136,7 @@ const LINK = /\[([^\]]+)\]\(((?:[^()]|\([^()]*\))*)\)/g;
 
 // raw has already been through esc() (&/</>), but attribute values also need quotes escaped —
 // otherwise a value can break out of the attribute and inject markup.
-const attrSafe = (s) => s.replace(/"/g, '&quot;');
+const attrSafe = (s) => s.replace(/["[\]`*~]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
 function inlineHtml(raw) {
   let s = esc(raw);
@@ -151,12 +151,6 @@ function inlineHtml(raw) {
   s = s.replace(/  \n/g, '<br>\n');
   return s;
 }
-
-// Strip <script> and event-handler attributes before injecting fenced SVG (page content is
-// untrusted; this is a belt-and-suspenders check on top of CSP).
-const svgSafe = (s) =>
-  s.replace(/<\s*script[\s\S]*?<\s*\/\s*script\s*>/gi, '')
-   .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
 
 function mdToHtml(md) {
   const lines = md.split('\n');
@@ -211,11 +205,7 @@ function mdToHtml(md) {
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
       i++;
-      if (fm[1] === 'svg') {
-        h.push('<div class="svg-block">' + svgSafe(buf.join('\n')) + '</div>');
-      } else {
-        h.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
-      }
+      h.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
       continue;
     }
     if (/^>/.test(line)) {
@@ -227,7 +217,7 @@ function mdToHtml(md) {
     if (/^\|/.test(line)) {
       const buf = [];
       while (i < lines.length && /^\|/.test(lines[i])) { buf.push(lines[i]); i++; }
-      const rows = buf.map((l) => splitRow(l).map((c) => c.trim()));
+      const rows = buf.map((l) => splitPreviewRow(l).map((c) => c.trim()));
       const header = rows[0];
       const body = rows.slice(1).filter((r) => !r.every((c) => /^-+$/.test(c)));
       h.push('<table><thead><tr>' + header.map((c) => '<th>' + inlineHtml(c) + '</th>').join('') + '</tr></thead><tbody>' +
@@ -249,7 +239,7 @@ function mdToHtml(md) {
 }
 
 // Split a table row on unescaped pipes (mini version matching core, to avoid loading the core file for this).
-function splitRow(line) {
+function splitPreviewRow(line) {
   const parts = line.replace(/^\||\|$/, '').split('|');
   const out = [];
   for (const p of parts) {
