@@ -4,18 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Web2MD is a Chrome MV3 extension that converts the current page (article body or full page) to Markdown locally, then runs an independent integrity check to report whether the conversion is complete — with no build step and no dependencies.
+Web2MD is a Chrome MV3 extension that converts the current page (article body or full page) to Markdown locally, then runs an independent integrity check to report whether the conversion is complete — with no build step and no runtime dependencies.
 
 ## Commands
 
-There is no build/lint tooling. To run the test suite:
+There is no build step. Before opening a pull request, run lint and type checks (development-only dependencies):
+
+```bash
+npm ci --ignore-scripts
+npm run check
+```
+
+To run the test suite:
 
 - Open `tests/run.html` directly in Chrome (`file://.../tests/run.html`) — no server needed. The page should show **ALL PASS**.
 - Tests are plain assertions in `tests/run.js` run against a fixture DOM (`tests/fixture.js`); add new assertions there when changing `core/*.js` behavior.
 
 To load the extension for manual testing: `chrome://extensions` → enable Developer Mode → "Load unpacked" → select the repo root.
 
-CI (`.github/workflows/ci.yml`, job `test`) runs the same suite headlessly on every PR and push to `main`; it's the status check to require in branch protection.
+CI (`.github/workflows/ci.yml`, job `test`) runs lint, type checks and the same suite headlessly on every PR and push to `main`; the `main` ruleset requires it.
 
 ## Architecture
 

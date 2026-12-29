@@ -14,6 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Lint and typecheck
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+
       - name: Validate files
         run: |
           python3 -m json.tool manifest.json >/dev/null
