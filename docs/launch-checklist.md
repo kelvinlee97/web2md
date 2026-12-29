@@ -58,7 +58,7 @@ still requires the developer to act in the Chrome Web Store dashboard
    second screenshot showing the full-page mode or a failed integrity
    report, since only one is currently prepared.
 6. **Build and upload the package**: run `store/package.sh`, which now
-   produces `web2md-1.0.0.zip`, and upload that zip to the dashboard.
+   produces `web2md-1.0.1.zip`, and upload that zip to the dashboard.
 7. **Submit for review.** MV3 extensions typically take 1-3 business days;
    `scripting`/`activeTab` may prompt reviewer questions — answer using the
    permission justifications already written in `store/listing.md`.
