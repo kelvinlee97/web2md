@@ -139,12 +139,16 @@ const LINK = /\[([^\]]+)\]\(((?:[^()]|\([^()]*\))*)\)/g;
 const attrSafe = (s) => s.replace(/["[\]`*~]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
 function inlineHtml(raw) {
-  let s = esc(raw);
+  let s = esc(raw).replace(/^( *)\\(`{3,})(?!`)(?!.*(?<!`)\2(?!`))/gm, (m, indent, run) => indent + '&#96;'.repeat(run.length));
   s = s.replace(IMG, (m, alt, src) =>
     /^(https?:|data:image\/)/i.test(src) ? '<img alt="' + attrSafe(alt) + '" src="' + attrSafe(src) + '">' : m);
   s = s.replace(LINK, (m, text, url) =>
     /^(https?:|mailto:|#|\/)/i.test(url) ? '<a href="' + attrSafe(url) + '" target="_blank" rel="noreferrer">' + text + '</a>' : m);
-  s = s.replace(/`([^`]*)`/g, '<code>$1</code>');
+  s = s.replace(/(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)|(?<!`)``(?!`)/g, (m, run, code) => {
+    if (!run) return '<code></code>';
+    if (run.length === 2 && !code.includes('`')) return '<code></code>' + code + '<code></code>';
+    return '<code>' + (code.startsWith(' ') && code.endsWith(' ') && code.includes('`') ? code.slice(1, -1) : code) + '</code>';
+  });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
   s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
@@ -160,7 +164,7 @@ function mdToHtml(md) {
   const para = () => {
     const buf = [];
     while (i < lines.length && lines[i].trim() &&
-           !/^```\S*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
+           !/^`{3,}[^\s`]*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
            !/^(#{1,6})\s/.test(lines[i]) && !/^---+\s*$/.test(lines[i]) &&
            !/^\s*([-*+]|\d+\.)\s/.test(lines[i])) {
       buf.push(lines[i]);
@@ -174,13 +178,13 @@ function mdToHtml(md) {
     let html = '<' + (isOl ? 'ol' : 'ul') + '>';
     while (idx < items.length && items[idx][0] === indent) {
       html += '<li>' + inlineHtml(items[idx][3]);
-      if (idx + 1 < items.length && items[idx + 1][0] > indent) {
-        const sub = listHtml(items, idx + 1, items[idx + 1][0]);
+      idx++;
+      while (idx < items.length && items[idx][0] > indent) {
+        const sub = listHtml(items, idx, items[idx][0]);
         html += sub[0];
         idx = sub[1];
       }
       html += '</li>';
-      idx++;
     }
     return [html + '</' + (isOl ? 'ol' : 'ul') + '>', idx];
   };
@@ -193,17 +197,22 @@ function mdToHtml(md) {
       items.push([m[1].length, m[2], m[2], m[4]]);
       i++;
     }
-    if (items.length) h.push(listHtml(items, 0, items[0][0])[0]);
+    let idx = 0;
+    while (idx < items.length) {
+      const [html, next] = listHtml(items, idx, items[idx][0]);
+      h.push(html);
+      idx = next;
+    }
   };
 
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
-    const fm = line.match(/^```(\S*)\s*$/);
+    const fm = line.match(/^(`{3,})[^\s`]*\s*$/);
     if (fm) {
       const buf = [];
       i++;
-      while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+      while (i < lines.length && !(/^`{3,}\s*$/.test(lines[i]) && lines[i].trim().length >= fm[1].length)) { buf.push(lines[i]); i++; }
       i++;
       h.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
       continue;

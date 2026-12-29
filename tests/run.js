@@ -117,6 +117,72 @@ for (const [name, html, selector, count] of [
   assert(name + ' converts', converted.pass && body.querySelectorAll(selector).length === count);
 }
 
+const itemTexts = (body) => Array.from(body.querySelectorAll('li'), (li) => normalizeText(li.firstChild.textContent)).join(' ');
+for (const [name, html, items] of [
+  ['item after a nested list', '<ul><li>a<ul><li>b</li></ul></li><li>c</li><li>d</li></ul>', 'a b c d'],
+  ['items after two nested levels', '<ul><li>a<ul><li>b<ul><li>c</li></ul></li><li>d</li></ul></li><li>e</li></ul>', 'a b c d e'],
+  ['items after a line break in a nesting item', '<ul><li>a<br>x<ul><li>b</li></ul></li><li>c</li></ul>', 'a b c'],
+]) {
+  assert(name + ' previewed', itemTexts(convert(html).body) === items);
+}
+
+const fence = '`'.repeat(3);
+for (const [name, html, code] of [
+  ['code block containing a fence', '<pre>a\n' + fence + 'js\nb\n' + fence + '\nc</pre><p>after</p>', 'a\n' + fence + 'js\nb\n' + fence + '\nc'],
+  ['code block containing a longer fence', '<pre>`' + fence + '\nb</pre><p>after</p>', '`' + fence + '\nb'],
+  ['quoted code block containing a fence', '<blockquote><pre>' + fence + '\nb</pre></blockquote><p>after</p>', fence + '\nb'],
+  ['inline code containing two backticks', '<p><code>a``b</code></p><p>after</p>', 'a``b'],
+  ['inline code containing only a fence', '<p><code>' + fence + '</code></p><p>after</p>', fence],
+  ['inline code with a fence on its own line', '<p><code>a\n' + fence + '\nb</code></p><p>after</p>', 'a ' + fence + ' b'],
+]) {
+  const { report: converted, body } = convert(html);
+  assert(name + ' stays whole', converted.pass && body.querySelectorAll('code').length === 1 &&
+    body.querySelector('code').textContent === code && body.lastElementChild.textContent === 'after');
+}
+for (const [name, html] of [
+  ['paragraph', '<p>' + fence + 'js</p><p>after</p>'],
+  ['loose text', '<div>' + fence + 'js</div><p>after</p>'],
+  ['line after a break', '<p>a<br>' + fence + 'js</p><p>after</p>'],
+  ['list item', '<ul><li>' + fence + 'js</li></ul><p>after</p>'],
+  ['paragraph link after a break', '<p><a href="https://example.com/">a<br>' + fence + 'js</a></p><p>after</p>'],
+]) {
+  const { report: converted, body } = convert(html);
+  assert('literal fence in a ' + name + ' stays text', converted.pass && !body.querySelector('code') &&
+    body.firstElementChild.textContent.trim().endsWith(fence + 'js') && body.lastElementChild.textContent === 'after');
+}
+for (const [name, html] of [
+  ['heading', '<h2>a<br>' + fence + 'js</h2><p>after</p>'],
+  ['block link', '<a href="https://example.com/">a<br>' + fence + 'js</a><p>after</p>'],
+]) {
+  const { body } = convert(html);
+  assert('literal fence after a break in a ' + name + ' swallows nothing', !body.querySelector('code') && body.lastElementChild.textContent === 'after');
+}
+const multilineAlt = convert('<img src="https://example.com/a.png" alt="a&#10;' + fence + 'js"><p>after</p>');
+assert('fence in a multi-line alt stays in the alt', multilineAlt.report.pass && multilineAlt.body.querySelector('img')?.alt === 'a ' + fence + 'js' && multilineAlt.body.lastElementChild.textContent === 'after');
+for (const html of ['<p>a <code></code> b</p>', '<p>a <code></code> b <code></code> c</p>']) {
+  const { body } = convert(html);
+  assert('empty inline code previewed empty: ' + html, !body.textContent.includes('`') && Array.from(body.querySelectorAll('code')).every((code) => !code.textContent));
+}
+assert('empty inline code adds no fence', !/^~{3}/m.test(domToMarkdown(Object.assign(document.createElement('div'), { innerHTML: '<p><del><code></code></del></p>' }), 'article').md));
+const indentedFence = convert('<p>a<br> ' + fence + 'js</p><p>after</p>');
+assert('indented literal fence previewed without a backslash', indentedFence.report.pass && !indentedFence.body.textContent.includes('\\') && indentedFence.body.textContent.includes(fence + 'js'));
+for (const [name, lineBreak] of [['carriage return', '&#13;'], ['line separator', '&#8232;'], ['paragraph separator', '&#8233;']]) {
+  assert('fence after a ' + name + ' in inline code unchanged', convert('<p><code>a' + lineBreak + fence + 'js' + lineBreak + 'b</code></p>').body.querySelector('code')?.textContent === 'a ' + fence + 'js b');
+}
+assert('code span after a literal backslash kept', convert('<p>x<br>\\' + fence + ' a ' + fence + '</p>').body.querySelector('code')?.textContent === ' a ');
+const fencedLink = convert('<p><a href="https://example.com/">a<br>' + fence + 'js</a> and <code>b</code></p>').body;
+assert('escaped fence before later code previewed without a backslash', !fencedLink.textContent.includes('\\') && fencedLink.querySelector('code')?.textContent === 'b');
+const manyBackticks = document.createElement('div');
+manyBackticks.innerHTML = '<p><code> ' + 'a`'.repeat(40000) + 'x</code></p>';
+const manyBackticksMd = domToMarkdown(manyBackticks, 'article').md;
+const previewStart = performance.now();
+mdToHtml(manyBackticksMd);
+assert('long inline code with many backticks previewed quickly', performance.now() - previewStart < 300);
+const crlfCode = document.createElement('div');
+crlfCode.appendChild(document.createElement('p')).appendChild(document.createElement('code')).textContent = 'a``\r\nb';
+assert('CRLF in inline code becomes one space', domToMarkdown(crlfCode, 'article').md === fence + 'a`` b' + fence + '\n');
+assert('literal fence escaped for other Markdown readers', domToMarkdown(Object.assign(document.createElement('div'), { innerHTML: '<ul><li>' + fence + 'js</li></ul>' }), 'article').md === '- \\' + fence + 'js\n');
+
 const list = document.getElementById('results');
 for (const [name, ok] of results) {
   const li = document.createElement('li');
