@@ -10,9 +10,10 @@ function escAlt(s) { return s.replace(/\]/g, '\\]'); }
 // parser doesn't mistake it for a list/heading/quote/table.
 const LEAD_ESCAPE = /^(\s*)([-*+>#|]|\d+\.)\s/;
 const escapeLead = (s) => s.replace(LEAD_ESCAPE, '$1\\$2');
-const escapeFence = (s) => s.replace(/^([^\S\n]*)(`{3,}[^`\n]*)$/gm, '$1\\$2');
+const escapeFence = (s) => s.replace(/^( *)(`{3,}[^`\n]*)$/gm, '$1\\$2');
 const escapeFenceInLink = (s) => escapeFence('[' + s).slice(1);
-const altOf = (img) => (img.alt || '').replace(/[\r\n]/g, ' ');
+const joinLines = (s) => s.replace(/[\r\n\u2028\u2029]/g, ' ');
+const altOf = (img) => joinLines(img.alt || '');
 const longestBacktickRun = (s) => (s.match(/`+/g) || []).reduce((longest, run) => Math.max(longest, run.length), 0);
 
 function domToMarkdown(root, mode) {
@@ -72,7 +73,7 @@ function domToMarkdown(root, mode) {
     if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE') return '~~' + inline(node) + '~~';
     if (tag === 'CODE') {
       const run = longestBacktickRun(node.textContent);
-      const code = run > 1 ? node.textContent.replace(/\n/g, ' ') : node.textContent;
+      const code = run > 1 ? joinLines(node.textContent) : node.textContent;
       const pad = /^`|`$/.test(code) ? ' ' : '';
       const delimiter = '`'.repeat(run + 1);
       return delimiter + pad + code + pad + delimiter;

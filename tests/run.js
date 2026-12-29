@@ -164,6 +164,11 @@ for (const html of ['<p>a <code></code> b</p>', '<p>a <code></code> b <code></co
   assert('empty inline code previewed empty: ' + html, !body.textContent.includes('`') && Array.from(body.querySelectorAll('code')).every((code) => !code.textContent));
 }
 assert('empty inline code adds no fence', !/^~{3}/m.test(domToMarkdown(Object.assign(document.createElement('div'), { innerHTML: '<p><del><code></code></del></p>' }), 'article').md));
+const indentedFence = convert('<p>a<br> ' + fence + 'js</p><p>after</p>');
+assert('indented literal fence previewed without a backslash', indentedFence.report.pass && !indentedFence.body.textContent.includes('\\') && indentedFence.body.textContent.includes(fence + 'js'));
+for (const [name, lineBreak] of [['carriage return', '&#13;'], ['line separator', '&#8232;'], ['paragraph separator', '&#8233;']]) {
+  assert('fence after a ' + name + ' in inline code unchanged', convert('<p><code>a' + lineBreak + fence + 'js' + lineBreak + 'b</code></p>').body.querySelector('code')?.textContent === 'a ' + fence + 'js b');
+}
 assert('literal fence escaped for other Markdown readers', domToMarkdown(Object.assign(document.createElement('div'), { innerHTML: '<ul><li>' + fence + 'js</li></ul>' }), 'article').md === '- \\' + fence + 'js\n');
 
 const list = document.getElementById('results');
