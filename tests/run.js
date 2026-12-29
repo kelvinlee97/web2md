@@ -170,6 +170,8 @@ for (const [name, lineBreak] of [['carriage return', '&#13;'], ['line separator'
   assert('fence after a ' + name + ' in inline code unchanged', convert('<p><code>a' + lineBreak + fence + 'js' + lineBreak + 'b</code></p>').body.querySelector('code')?.textContent === 'a ' + fence + 'js b');
 }
 assert('code span after a literal backslash kept', convert('<p>x<br>\\' + fence + ' a ' + fence + '</p>').body.querySelector('code')?.textContent === ' a ');
+const fencedLink = convert('<p><a href="https://example.com/">a<br>' + fence + 'js</a> and <code>b</code></p>').body;
+assert('escaped fence before later code previewed without a backslash', !fencedLink.textContent.includes('\\') && fencedLink.querySelector('code')?.textContent === 'b');
 const crlfCode = document.createElement('div');
 crlfCode.appendChild(document.createElement('p')).appendChild(document.createElement('code')).textContent = 'a``\r\nb';
 assert('CRLF in inline code becomes one space', domToMarkdown(crlfCode, 'article').md === fence + 'a`` b' + fence + '\n');

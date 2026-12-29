@@ -139,7 +139,7 @@ const LINK = /\[([^\]]+)\]\(((?:[^()]|\([^()]*\))*)\)/g;
 const attrSafe = (s) => s.replace(/["[\]`*~]/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
 function inlineHtml(raw) {
-  let s = esc(raw).replace(/^( *)\\(`{3,})(?=[^`\n]*$)/gm, (m, indent, run) => indent + '&#96;'.repeat(run.length));
+  let s = esc(raw).replace(/^( *)\\(`{3,})(?!`)(?!.*(?<!`)\2(?!`))/gm, (m, indent, run) => indent + '&#96;'.repeat(run.length));
   s = s.replace(IMG, (m, alt, src) =>
     /^(https?:|data:image\/)/i.test(src) ? '<img alt="' + attrSafe(alt) + '" src="' + attrSafe(src) + '">' : m);
   s = s.replace(LINK, (m, text, url) =>
