@@ -58,7 +58,7 @@ function parseMarkdown(md) {
         continue;
       }
 
-      const hm = line.match(/^(#{1,6})\s+(.*)$/);
+      const hm = line.match(/^(#{1,6})\s+(.*)$/s);
       if (hm) {
         const text = normalizeText(stripInline(hm[2]));
         post.headings.push({ lvl: hm[1].length, text });
@@ -70,7 +70,7 @@ function parseMarkdown(md) {
 
       if (/^---+\s*$/.test(line)) { i++; continue; }
 
-      const lm = line.match(/^\s*([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?(.*)$/);
+      const lm = line.match(/^\s*([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?(.*)$/s);
       if (lm) {
         const text = normalizeText(stripInline(lm[3]));
         post.listItems.push(text);
@@ -108,7 +108,7 @@ function parseMarkdown(md) {
       // A paragraph: consecutive non-special lines (including GFM hard breaks).
       const buf = [];
       while (i < lines.length && lines[i].trim() &&
-             !/^```/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
+             !/^```\S*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
              !/^(#{1,6})\s/.test(lines[i]) && !/^---+\s*$/.test(lines[i]) &&
              !/^\s*([-*+]|\d+\.)\s/.test(lines[i]) &&
              !(/^\*(.+)\*$/.test(lines[i]) && i > 0 && /^!\[/.test(lines[i - 1]))) {

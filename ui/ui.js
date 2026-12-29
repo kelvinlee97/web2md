@@ -160,7 +160,7 @@ function mdToHtml(md) {
   const para = () => {
     const buf = [];
     while (i < lines.length && lines[i].trim() &&
-           !/^```/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
+           !/^```\S*\s*$/.test(lines[i]) && !/^>/.test(lines[i]) && !/^\|/.test(lines[i]) &&
            !/^(#{1,6})\s/.test(lines[i]) && !/^---+\s*$/.test(lines[i]) &&
            !/^\s*([-*+]|\d+\.)\s/.test(lines[i])) {
       buf.push(lines[i]);
@@ -188,7 +188,7 @@ function mdToHtml(md) {
   const list = () => {
     const items = [];
     while (i < lines.length) {
-      const m = lines[i].match(/^(\s*)([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?(.*)$/);
+      const m = lines[i].match(/^(\s*)([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?(.*)$/s);
       if (!m) break;
       items.push([m[1].length, m[2], m[2], m[4]]);
       i++;
@@ -224,7 +224,7 @@ function mdToHtml(md) {
         body.map((r) => '<tr>' + r.map((c) => '<td>' + inlineHtml(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
       continue;
     }
-    const hm = line.match(/^(#{1,6})\s+(.*)$/);
+    const hm = line.match(/^(#{1,6})\s+(.*)$/s);
     if (hm) {
       const lvl = hm[1].length;
       h.push('<h' + lvl + '>' + inlineHtml(hm[2]) + '</h' + lvl + '>');
