@@ -98,6 +98,25 @@ const linkedImage = previewOf('<p><a href="https://example.com/p"><img src="http
 assert('linked image still previewed', linkedImage.querySelector('a > img')?.getAttribute('alt') === 'Alt');
 assert('link URL kept intact', linkedImage.querySelectorAll('a')[1].getAttribute('href') === 'https://example.com/*a*');
 
+const convert = (html) => {
+  const source = document.createElement('div');
+  source.innerHTML = html;
+  const { md, pre, notes } = domToMarkdown(source, 'article');
+  return { report: buildReport(pre, md, notes), body: new DOMParser().parseFromString(mdToHtml(md), 'text/html').body };
+};
+const lineSeparator = String.fromCharCode(0x2028);
+for (const [name, html, selector, count] of [
+  ['paragraph starting with a fence and a space', '<p>```a b</p><p>after</p>', 'p', 2],
+  ['paragraph starting with code that contains backticks', '<p><code>a`` b</code> text</p><p>after</p>', 'p', 2],
+  ['fence and a space after a line break', '<p>before<br>```a b</p>', 'p', 1],
+  ['list item code with a line separator', '<ul><li><code>a' + lineSeparator + 'b</code></li><li>c</li></ul>', 'li', 2],
+  ['heading code with a line separator', '<h2><code>a' + lineSeparator + 'b</code></h2>', 'h2', 1],
+  ['list item code with a carriage return', '<ul><li><code>a&#13;b</code></li></ul>', 'li', 1],
+]) {
+  const { report: converted, body } = convert(html);
+  assert(name + ' converts', converted.pass && body.querySelectorAll(selector).length === count);
+}
+
 const list = document.getElementById('results');
 for (const [name, ok] of results) {
   const li = document.createElement('li');
