@@ -12,7 +12,7 @@ const LEAD_ESCAPE = /^(\s*)([-*+>#|]|\d+\.)\s/;
 const escapeLead = (s) => s.replace(LEAD_ESCAPE, '$1\\$2');
 const escapeFence = (s) => s.replace(/^( *)(`{3,}[^`\n]*)$/gm, '$1\\$2');
 const escapeFenceInLink = (s) => escapeFence('[' + s).slice(1);
-const joinLines = (s) => s.replace(/[\r\n\u2028\u2029]/g, ' ');
+const joinLines = (s) => s.replace(/\r\n|[\r\n\u2028\u2029]/g, ' ');
 const altOf = (img) => joinLines(img.alt || '');
 const longestBacktickRun = (s) => (s.match(/`+/g) || []).reduce((longest, run) => Math.max(longest, run.length), 0);
 

@@ -169,6 +169,10 @@ assert('indented literal fence previewed without a backslash', indentedFence.rep
 for (const [name, lineBreak] of [['carriage return', '&#13;'], ['line separator', '&#8232;'], ['paragraph separator', '&#8233;']]) {
   assert('fence after a ' + name + ' in inline code unchanged', convert('<p><code>a' + lineBreak + fence + 'js' + lineBreak + 'b</code></p>').body.querySelector('code')?.textContent === 'a ' + fence + 'js b');
 }
+assert('code span after a literal backslash kept', convert('<p>x<br>\\' + fence + ' a ' + fence + '</p>').body.querySelector('code')?.textContent === ' a ');
+const crlfCode = document.createElement('div');
+crlfCode.appendChild(document.createElement('p')).appendChild(document.createElement('code')).textContent = 'a``\r\nb';
+assert('CRLF in inline code becomes one space', domToMarkdown(crlfCode, 'article').md === fence + 'a`` b' + fence + '\n');
 assert('literal fence escaped for other Markdown readers', domToMarkdown(Object.assign(document.createElement('div'), { innerHTML: '<ul><li>' + fence + 'js</li></ul>' }), 'article').md === '- \\' + fence + 'js\n');
 
 const list = document.getElementById('results');
