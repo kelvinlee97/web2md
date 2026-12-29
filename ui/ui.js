@@ -45,7 +45,7 @@ function render({ md, report, meta }) {
   panel.classList.add(report.pass ? 'report-pass' : 'report-fail');
   document.getElementById('summary').textContent = report.summary;
 
-  document.getElementById('report-details').open = !report.pass;
+  document.getElementById('report-details').toggleAttribute('open', !report.pass);
   const rows = document.getElementById('check-rows');
   for (const check of report.checks) {
     const row = document.createElement('tr');
@@ -83,8 +83,8 @@ function render({ md, report, meta }) {
   document.getElementById('raw').textContent = md;
 
   const copyBtn = document.getElementById('copy-btn');
-  copyBtn.disabled = false;
-  document.getElementById('download-btn').disabled = false;
+  copyBtn.removeAttribute('disabled');
+  document.getElementById('download-btn').removeAttribute('disabled');
   copyBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(md);
