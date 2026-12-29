@@ -147,7 +147,7 @@ function inlineHtml(raw) {
   s = s.replace(/(?<!`)(`+)(?!`)([\s\S]*?[^`])\1(?!`)|(?<!`)``(?!`)/g, (m, run, code) => {
     if (!run) return '<code></code>';
     if (run.length === 2 && !code.includes('`')) return '<code></code>' + code + '<code></code>';
-    return '<code>' + (/^ [\s\S]*`[\s\S]* $/.test(code) ? code.slice(1, -1) : code) + '</code>';
+    return '<code>' + (code.startsWith(' ') && code.endsWith(' ') && code.includes('`') ? code.slice(1, -1) : code) + '</code>';
   });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
